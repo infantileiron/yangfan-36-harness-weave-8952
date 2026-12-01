@@ -3,7 +3,7 @@ from fastapi import Response
 from src.business.profile import PROFILE
 from src.config.settings import Session
 from src.schemas.resources import dataset_view, review_view, run_view
-from src.services import datasets, reviews, runs
+from src.services import datasets, evaluations, reviews, runs
 from src.utils.csv_data import render_csv
 
 
@@ -19,6 +19,10 @@ def dataset_csv(dataset_id):
         return Response(contents, media_type="text/csv", headers={
             "Content-Disposition": f'attachment; filename="{dataset_id}-input.csv"',
         })
+
+
+def evaluation_details(evaluation_id):
+    return evaluations.details(evaluation_id)
 
 
 def run_details(run_id):

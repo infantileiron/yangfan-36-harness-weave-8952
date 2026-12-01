@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends
 from src.business.profile import PROFILE
 from src.controllers import workspace
 from src.routes.dependencies import analyst, current_account, reviewer
-from src.schemas.requests import Import, ReviewRequest, RunRequest
-from src.services import audit, datasets, exports, reviews, runs
+from src.schemas.requests import EvaluationRequest, Import, ReviewRequest, RunRequest
+from src.services import audit, datasets, evaluations, exports, reviews, runs
 
 router = APIRouter(dependencies=[Depends(current_account)])
 
@@ -26,6 +26,20 @@ def import_dataset(body: Import, account=Depends(analyst)):
 
 router.add_api_route("/datasets/{dataset_id}", workspace.dataset_details, methods=["GET"])
 router.add_api_route("/datasets/{dataset_id}/csv", workspace.dataset_csv, methods=["GET"])
+
+
+@router.get("/evaluations")
+def list_evaluations():
+    return evaluations.list_evaluations()
+
+
+@router.post("/evaluations", status_code=201)
+def create_evaluation(body: EvaluationRequest, account=Depends(analyst)):
+    item, created = evaluations.create(body.name, body.dataset_ids, account.email)
+    return {**item, "created": created}
+
+
+router.add_api_route("/evaluations/{evaluation_id}", workspace.evaluation_details, methods=["GET"])
 
 
 @router.get("/runs")

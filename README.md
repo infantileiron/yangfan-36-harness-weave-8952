@@ -17,10 +17,21 @@
 | 模块 | 接口 |
 |---|---|
 | 试织批 | `GET /api/datasets` 查询，`POST /api/datasets` 按内容哈希登记 CSV |
-| 错综校验 | `POST /api/runs` 提交异步计算，`GET /api/runs/{id}` 读取状态、结果和指标 |
+| 多登记评估 | `POST /api/evaluations` 选多份登记生成评估单，`GET /api/evaluations`、`GET /api/evaluations/{id}` 查询 |
+| 错综校验 | `POST /api/runs` 提交异步计算（带 `dataset_id` 或 `evaluation_id`），`GET /api/runs/{id}` 读取状态、结果和指标 |
 | 返穿优先次序 | `GET /api/domain/rethread-board/{run_id}` 提供下游结构化数据，`GET /api/runs/{id}/csv` 导出明细 |
 | 织台返穿单 | `POST /api/runs/{id}/review` 复核签发，`GET /api/runs/{id}/handoff.csv` 导出已签发项目 |
-| 审计 | `GET /api/audit` 读取导入、计算、签发、退回记录 |
+| 审计 | `GET /api/audit` 读取导入、评估、计算、签发、退回记录 |
+
+## 多登记评估规则
+
+同卷试织片可能散在几份历史登记里，单份登记直接评估容易让留出品混进训练过的布卷。`POST /api/evaluations` 接收多份登记 ID，按以下规则处理：
+
+1. **布卷归组**：以 `sample_id` 的传递闭包归组——两份登记共享同号样片即串接，闭包内的同号样片归为同一布卷；只在一份登记出现的样片各自独立。
+2. **同号只算一次**：同号样片跨登记重复出现时合并为一条；若测值、标签、用途或织机任一不一致，整单退回（HTTP 422，`detail.diagnostics` 列出冲突样片与字段），不生成评估结果。
+3. **整组三边**：每个布卷整体落在训练、校准、留出中的一边，不拆组；每台织机的三边都必须各有至少 5 条正例与 5 条负例，待处理样片也要覆盖每台织机。不满足时返回缺口诊断（缺哪类样片、卡在哪些布卷），不发评估结果。
+4. **评估单幂等**：评估单按登记 ID 集合的 SHA-256 指纹去重。同一组登记调换顺序重跑返回同一张单（`created=false`），不会新增。
+5. 评估通过后，`POST /api/runs` 携带 `evaluation_id` 即可在合并后的布卷视图上跑既有训练、校准与留出流程；`dataset_id` 与 `evaluation_id` 二选一。
 
 ## 模型与输入
 

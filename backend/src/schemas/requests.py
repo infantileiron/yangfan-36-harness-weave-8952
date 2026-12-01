@@ -21,9 +21,16 @@ class Import(Request):
 
 
 class RunRequest(Request):
-    dataset_id: Annotated[str, StringConstraints(min_length=36, max_length=36)]
+    dataset_id: Annotated[str, StringConstraints(min_length=36, max_length=36)] | None = None
+    evaluation_id: Annotated[str, StringConstraints(min_length=36, max_length=36)] | None = None
     label: Name
     parameter: FiniteFloat
+
+
+class EvaluationRequest(Request):
+    name: Name
+    dataset_ids: Annotated[list[Annotated[str, StringConstraints(min_length=36, max_length=36)]],
+                           Field(min_length=1, max_length=20)]
 
 
 class ReviewRequest(Request):

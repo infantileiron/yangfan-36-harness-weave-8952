@@ -11,6 +11,7 @@ from src.config.settings import ARTIFACTS, Session
 from src.constants.workflow import Stage
 from src.models.base import new_id, utcnow
 from src.models.dataset import Dataset
+from src.models.evaluation import Evaluation
 from src.models.run import Run
 from src.services.audit import record
 from src.services.exports import result_keys
@@ -42,8 +43,13 @@ def claim():
         run.lease = new_id()
         run.started_at = utcnow()
         run.attempts += 1
-        dataset = db.get(Dataset, run.dataset_id)
-        return run.id, run.lease, run.parameter, dataset.rows
+        if run.evaluation_id:
+            evaluation = db.get(Evaluation, run.evaluation_id)
+            rows = evaluation.merged_rows
+        else:
+            dataset = db.get(Dataset, run.dataset_id)
+            rows = dataset.rows
+        return run.id, run.lease, run.parameter, rows
 
 
 def verify_result(result):
